@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FF8A3D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="TemplateData/icon-192.png">
+<link rel="apple-touch-icon" href="TemplateData/icon-192.png">
+<title>אותיות - משחק האותיות</title>
+<meta name="claude:search" content="Otiyot is a playful Hebrew letters game for preschool and early elementary kids, playable on phones and computers. Children see a picture and pick the missing first letter, the missing last letter, or spell the whole word, with three hearts per run. Warm colors, big letter buttons, confetti and cute animal mascots.">
+<style>
+  html, body { margin: 0; height: 100%; background: #FFF3D6; overflow: hidden; }
+  body { font-family: "Varela Round", "Arial", sans-serif; color: #3B2A20;
+         overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none;
+         -webkit-tap-highlight-color: transparent; }
+  /* The game fills the whole visible screen; the Unity UI adapts to any shape inside it. */
+  #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; }
+  #unity-canvas { width: 100%; height: 100%; display: block; background: #FFF3D6; outline: none; }
+
+  #loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 22px; background: #FFF3D6; transition: opacity .4s; }
+  #loader.done { opacity: 0; pointer-events: none; }
+  .tiles { display: flex; flex-direction: row-reverse; gap: 10px; direction: ltr; }
+  .tiles span { width: clamp(44px, 12vw, 86px); aspect-ratio: 1; border-radius: 22%; display: grid; place-items: center;
+                color: #fff; font-size: clamp(28px, 8vw, 58px); font-weight: 700; animation: bob 1.4s ease-in-out infinite; }
+  .tiles span:nth-child(1){background:#FF8A3D} .tiles span:nth-child(2){background:#35B6FF;animation-delay:.1s}
+  .tiles span:nth-child(3){background:#34C17B;animation-delay:.2s} .tiles span:nth-child(4){background:#FF5E6C;animation-delay:.3s}
+  .tiles span:nth-child(5){background:#FF8A3D;animation-delay:.4s} .tiles span:nth-child(6){background:#35B6FF;animation-delay:.5s}
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  .bar { width: min(70vw, 420px); height: 18px; border-radius: 9px; background: #FFE3AA; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #FF8A3D; border-radius: 9px; transition: width .2s; }
+  #status { font-size: clamp(16px, 4.5vw, 22px); }
+  #error { display: none; max-width: 520px; padding: 0 20px; text-align: center; font-size: 17px; line-height: 1.5; }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+
+<div id="loader">
+  <div class="tiles" aria-label="אותיות">
+    <span>א</span><span>ו</span><span>ת</span><span>י</span><span>ו</span><span>ת</span>
+  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <div id="status">טוען את המשחק...</div>
+  <div id="error"></div>
+</div>
+
+<script src="TemplateData/peerjs.min.js"></script>
+<script src="TemplateData/net.js"></script>
+<script src="Build/WebGL-Pages.loader.js"></script>
+<script>
+{
+  const canvas = document.getElementById("unity-canvas");
+  const fill = document.getElementById("fill");
+  const status = document.getElementById("status");
+  const loader = document.getElementById("loader");
+  const errorBox = document.getElementById("error");
+
+  // Sharp on phones without overheating them: cap the pixel ratio at 2.
+  const config = {
+    dataUrl: "Build/WebGL-Pages.data.unityweb",
+    frameworkUrl: "Build/WebGL-Pages.framework.js.unityweb",
+    codeUrl: "Build/WebGL-Pages.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "Adir Zana",
+    productName: "Otiyot",
+    productVersion: "1.0",
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    matchWebGLToCanvasSize: true,
+    showBanner: (msg, type) => { if (type === "error") showError(msg); else console.log(msg); },
+  };
+
+  function showError(msg) {
+    status.textContent = "אופס, המשחק לא נטען";
+    errorBox.style.display = "block";
+    errorBox.textContent = "Couldn't start the game on this browser. Try the latest Chrome or Safari. (" + msg + ")";
+  }
+
+  createUnityInstance(canvas, config, p => { fill.style.width = Math.round(p * 100) + "%"; })
+    .then(instance => {
+      window.unityInstance = instance;
+      if (window.OtiyotNet) window.OtiyotNet.attach(instance); // "play with friends" events
+      loader.classList.add("done");
+      canvas.focus();
+    })
+    .catch(e => showError(e && e.message ? e.message : String(e)));
+
+  // Keep the game sized to the visible area when phones rotate or the address bar hides.
+  const fit = () => { const s = document.getElementById("stage"); s.style.height = window.innerHeight + "px"; };
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", () => setTimeout(fit, 250));
+  fit();
+
+  // Offline: the service worker keeps every game file on the device after the first visit,
+  // so the game opens with no internet (and Chrome offers "Install app").
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
+  }
+}
+</script>
+</body>
+</html>
