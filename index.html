@@ -6,6 +6,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#FF8A3D">
+<!-- Security: this page may only load its own files and talk to its own site and the Otiyot room server
+     (filled in by OtiyotBuild from Resources/Config/room-server.txt). No ads, trackers or outside scripts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://otiyot-rooms.adirzana-otiyot.workers.dev wss://otiyot-rooms.adirzana-otiyot.workers.dev; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="TemplateData/icon-192.png">
 <link rel="apple-touch-icon" href="TemplateData/icon-192.png">
@@ -49,7 +53,6 @@
   <div id="error"></div>
 </div>
 
-<script src="TemplateData/peerjs.min.js"></script>
 <script src="TemplateData/net.js"></script>
 <script src="Build/WebGL-Pages.loader.js"></script>
 <script>
@@ -68,7 +71,7 @@
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Adir Zana",
     productName: "Otiyot",
-    productVersion: "1.0",
+    productVersion: "1.0.0",
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     matchWebGLToCanvasSize: true,
     showBanner: (msg, type) => { if (type === "error") showError(msg); else console.log(msg); },
