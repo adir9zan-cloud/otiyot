@@ -101,7 +101,16 @@
   // Offline: the service worker keeps every game file on the device after the first visit,
   // so the game opens with no internet (and Chrome offers "Install app").
   if ("serviceWorker" in navigator && window.isSecureContext) {
-    try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
+    try {
+      // A returning visitor first gets the saved copy; when a newer version finishes installing in the
+      // background, show it at once - but only right after opening, never in the middle of a game or test.
+      const hadOld = !!navigator.serviceWorker.controller, opened = Date.now();
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadOld && !reloaded && Date.now() - opened < 15000) { reloaded = true; location.reload(); }
+      });
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    } catch (e) {}
   }
 }
 </script>
